@@ -29,6 +29,57 @@ def solve_maze(grid, R, C):
     target = grid.find(69)  # 'E'
     if start < 0 or target < 0:
         return -1
+    # Bidirectional BFS: expand the smaller frontier from S and E alternately.
+    # dist values are signed: positive = reached from S (dist+1), negative = from E.
+    dist = [0] * (R * C)
+    dist[start] = 1
+    dist[target] = -1
+    front_s = [start]
+    front_e = [target]
+    depth_s = 0
+    depth_e = 0
+    wall = 35  # '#'
+    last_row_start = (R - 1) * C
+    while front_s and front_e:
+        if len(front_s) <= len(front_e):
+            depth_s += 1
+            nxt = []
+            for u in front_s:
+                col = u % C
+                for v in (u-1 if col > 0 else -1, u+1 if col < C-1 else -1,
+                          u-C if u >= C else -1, u+C if u < last_row_start else -1):
+                    if v < 0 or grid[v] == wall:
+                        continue
+                    dv = dist[v]
+                    if dv < 0:
+                        return depth_s + (-dv - 1)
+                    if dv == 0:
+                        dist[v] = depth_s + 1
+                        nxt.append(v)
+            front_s = nxt
+        else:
+            depth_e += 1
+            nxt = []
+            for u in front_e:
+                col = u % C
+                for v in (u-1 if col > 0 else -1, u+1 if col < C-1 else -1,
+                          u-C if u >= C else -1, u+C if u < last_row_start else -1):
+                    if v < 0 or grid[v] == wall:
+                        continue
+                    dv = dist[v]
+                    if dv > 0:
+                        return depth_e + (dv - 1)
+                    if dv == 0:
+                        dist[v] = -(depth_e + 1)
+                        nxt.append(v)
+            front_e = nxt
+    return -1
+
+def solve_maze_plain(grid, R, C):
+    start = grid.find(83)
+    target = grid.find(69)
+    if start < 0 or target < 0:
+        return -1
     dist = [-1] * (R * C)
     dist[start] = 0
     q = deque([start])
